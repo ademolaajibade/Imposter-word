@@ -1,0 +1,14 @@
+export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const ROOM_CODE_LENGTH = 5;
+export const MIN_PLAYERS = 4;
+export const MAX_PLAYERS = 12;
+export const REVEAL_TIMEOUT_MS = 30_000;
+export const DISCUSSION_TIMEOUT_MS = 90_000;
+export const VOTE_TIMEOUT_MS = 30_000;
+export const REVOTE_TIMEOUT_MS = 20_000;
+export const RESULT_AUTO_ADVANCE_MS = 8_000;
+export const LAST_CHANCE_TIMEOUT_MS = 30_000;
+export const HOST_RECONNECT_GRACE_MS = 60_000;
+export const ROOM_IDLE_DELETE_MS = 2 * 60 * 60 * 1000;
+export const RATE_LIMIT_JOINS_PER_MIN = 10;
+export const RATE_LIMIT_EVENTS_PER_SEC = 20;

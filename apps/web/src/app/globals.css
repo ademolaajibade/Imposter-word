@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #0f0f0f;
+  --foreground: #f5f5f5;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 16px;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+/* ── Screen transitions ── */
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.screen-in { animation: screenIn 0.2s ease-out; }
+
+@keyframes popIn {
+  0%   { opacity: 0; transform: scale(0.93); }
+  60%  { transform: scale(1.03); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.pop-in { animation: popIn 0.22s ease-out; }
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.slide-up { animation: slideUp 0.2s ease-out; }
+
+/* ── Word reveal ── */
+.word-hidden { filter: blur(14px); transition: filter 0.1s ease-out; user-select: none; }
+.word-shown  { filter: blur(0);    transition: filter 0.08s ease-out; }
+
+/* ── Countdown urgency pulse ── */
+@keyframes urgentPulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.5; }
+}
+.urgent { animation: urgentPulse 0.6s ease-in-out infinite; }
+
+/* ── Winner confetti shimmer ── */
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+.shimmer {
+  background: linear-gradient(90deg, currentColor 25%, #fff 50%, currentColor 75%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 1.8s linear infinite;
+}

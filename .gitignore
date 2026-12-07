@@ -1,0 +1,9 @@
+node_modules
+.pnpm-store
+dist
+.next
+.vercel
+*.local
+.env
+.env.*
+!.env.example
