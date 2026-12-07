@@ -38,7 +38,7 @@ export function GameOverScreen() {
         <p className="text-5xl mb-2">
           {winner === 'INNOCENTS' ? '🎉' : winner === 'IMPOSTERS' ? '🕵️' : '🤷'}
         </p>
-        <h1 className={`text-3xl font-black ${winner !== 'DRAW' ? 'shimmer' : ''}`}>
+        <h1 className="text-3xl font-black shimmer">
           {winner === 'INNOCENTS' ? 'Innocents Win!' : winner === 'IMPOSTERS' ? 'Imposters Win!' : 'No Winner'}
         </h1>
       </div>
