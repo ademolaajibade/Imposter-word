@@ -31,7 +31,7 @@ export function DiscussionScreen() {
         <div>
           <p className="text-zinc-500 text-xs">Round {view.round}</p>
           <h2 className="text-xl font-bold">🗣️ Discuss!</h2>
-          <p className="text-zinc-500 text-xs mt-0.5">Argue in your group chat</p>
+          <p className="text-zinc-500 text-xs mt-0.5">Hop on the call and settle this 👀</p>
         </div>
         {view.deadline && (
           <div className="text-right">

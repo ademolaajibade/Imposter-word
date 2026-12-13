@@ -8,7 +8,7 @@ import {
   HOST_RECONNECT_GRACE_MS,
 } from '@imposter-word/shared';
 import { getRoom, setRoom, rooms } from './store.js';
-import { broadcastRoom } from './broadcast.js';
+import { broadcastRoom, broadcastClose } from './broadcast.js';
 import { setPhaseTimer, clearPhaseTimer, setNamedTimer, clearNamedTimer } from './timers.js';
 import {
   getImposterCount,
@@ -323,10 +323,11 @@ function resolveVoting(io: Server, code: string): void {
   game.revoteCandidates = null;
 
   room.phase = 'RESULT';
-  room.deadline = Date.now() + RESULT_AUTO_ADVANCE_MS;
+  room.deadline = null;
   setRoom(room);
   emit(io, code);
-  setPhaseTimer(io, code, RESULT_AUTO_ADVANCE_MS, () => resolveResult(io, code));
+  // 5-minute silent fallback so the game can't get permanently stuck
+  setPhaseTimer(io, code, 5 * 60 * 1000, () => resolveResult(io, code));
 }
 
 // ─── RESULT ─────────────────────────────────────────────────────────────────
@@ -446,6 +447,62 @@ function transitionToGameOver(
 
 // ─── HOST CONTROLS ──────────────────────────────────────────────────────────
 
+export function hostNext(io: Server, code: string): void {
+  const room = getRoom(code);
+  if (!room || room.phase !== 'RESULT') return;
+  clearPhaseTimer(code);
+  resolveResult(io, code);
+}
+
+export function hostSkipWord(io: Server, code: string): void {
+  const room = getRoom(code);
+  if (!room || !room.game) return;
+  if (room.phase !== 'CLUES' && room.phase !== 'REVEAL') return;
+
+  clearPhaseTimer(code);
+
+  // Mark current pair as used and pick a fresh one
+  const game = room.game;
+  if (!room.usedPairIds.includes(game.pairId)) {
+    room.usedPairIds.push(game.pairId);
+  }
+
+  const newPair = pickPair(WORD_PAIRS, room.settings.category, room.usedPairIds);
+  const coinFlip = randomInt(2) === 1;
+  const innocentWord = coinFlip ? newPair.a : newPair.b;
+  const imposterWord = coinFlip ? newPair.b : newPair.a;
+
+  const imposterCount = getImposterCount(room.players.length, room.settings.imposters);
+  const imposterIds = pickImposters(room.players.map((p) => p.id), imposterCount);
+  const seats = dealSeats(room.players.map((p) => p.id), newPair, imposterIds, coinFlip);
+
+  room.usedPairIds.push(newPair.id);
+  room.phase = 'REVEAL';
+  room.deadline = Date.now() + REVEAL_TIMEOUT_MS;
+  room.game = {
+    pairId: newPair.id,
+    innocentWord,
+    imposterWord,
+    seats,
+    round: 1,
+    turnOrder: [],
+    turnIndex: 0,
+    clues: [],
+    votes: {},
+    confirmed: [],
+    revoteCandidates: null,
+    eliminated: [],
+    readyPlayers: [],
+    lastResult: null,
+    lastChancePlayerId: null,
+    winner: null,
+  };
+
+  setRoom(room);
+  emit(io, code);
+  setPhaseTimer(io, code, REVEAL_TIMEOUT_MS, () => resolveReveal(io, code));
+}
+
 export function hostEnd(io: Server, code: string): void {
   const room = getRoom(code);
   if (!room) return;
@@ -473,21 +530,26 @@ export function handlePlayerLeave(io: Server, code: string, playerId: string): v
   const room = getRoom(code);
   if (!room) return;
 
+  // Host leaving always closes the room for everyone
+  if (room.hostId === playerId) {
+    clearPhaseTimer(code);
+    broadcastClose(io, code, 'The host left — room closed');
+    rooms.delete(code);
+    return;
+  }
+
   if (room.phase === 'LOBBY' || room.phase === 'GAME_OVER') {
     room.players = room.players.filter((p) => p.id !== playerId);
     if (room.players.length === 0) {
       rooms.delete(code);
       return;
     }
-    if (room.hostId === playerId && room.players.length > 0) {
-      room.hostId = room.players.sort((a, b) => a.joinedAt - b.joinedAt)[0].id;
-    }
     setRoom(room);
     emit(io, code);
     return;
   }
 
-  // Mid-game: treat as elimination
+  // Mid-game non-host: treat as elimination
   if (room.game) {
     const seat = room.game.seats.find((s) => s.playerId === playerId);
     if (seat && seat.alive) {

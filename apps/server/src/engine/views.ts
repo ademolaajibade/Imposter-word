@@ -1,5 +1,15 @@
 import type { PlayerView } from '@imposter-word/shared';
 import type { Room } from './types.js';
+import { WORD_PAIRS } from '../data/words.js';
+
+const CATEGORY_HINTS: Record<string, string> = {
+  'Food':       'Think: taste · texture · color · how it\'s prepared',
+  'Naija life': 'Think: who uses it · where · what it\'s for',
+  'Places':     'Think: area · vibe · what it\'s known for',
+  'Music':      'Think: genre · era · style · what they\'re known for',
+  'Tech':       'Think: what it does · platform · who uses it',
+  'Brands':     'Think: product · color · what they sell',
+};
 
 /** Builds the per-player view — the anti-cheat projection layer.
  *  Never sends: roles, other players' words, the word pair, or votes before reveal. */
@@ -38,6 +48,14 @@ export function buildPlayerView(room: Room, playerId: string): PlayerView {
     seat?.isImposter === true &&
     seat.guessed === false;
 
+  const isMyClueTurn =
+    room.phase === 'CLUES' &&
+    game?.turnOrder[game.turnIndex] === playerId;
+  const pair = game ? WORD_PAIRS.find((p) => p.id === game.pairId) : null;
+  const clueHint = isMyClueTurn && pair
+    ? (CATEGORY_HINTS[pair.category] ?? 'Think: describe it without saying the word')
+    : null;
+
   return {
     serverNow: Date.now(),
     code: room.code,
@@ -59,6 +77,7 @@ export function buildPlayerView(room: Room, playerId: string): PlayerView {
       alive: seat?.alive ?? true,
       mySelection: game?.votes[playerId] ?? null,
       canGuess: canGuess ?? false,
+      clueHint,
     },
   };
 }

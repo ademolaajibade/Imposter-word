@@ -41,9 +41,14 @@ export function Countdown({ deadline, serverNow }: Props) {
 
   const color = secs > 10 ? 'text-zinc-300' : secs > 5 ? 'text-amber-400' : 'text-red-400';
   const urgent = secs <= 4 && secs > 0;
+
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  const display = m > 0 ? `${m}:${String(s).padStart(2, '0')}` : `0:${String(s).padStart(2, '0')}`;
+
   return (
     <span className={`font-mono font-bold tabular-nums ${color} ${urgent ? 'urgent' : ''}`}>
-      {secs}s
+      {display}
     </span>
   );
 }

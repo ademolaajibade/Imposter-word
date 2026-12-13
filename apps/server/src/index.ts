@@ -7,6 +7,14 @@ import { ROOM_IDLE_DELETE_MS } from '@imposter-word/shared';
 const PORT = process.env.PORT ?? 3001;
 const WEB_URL = process.env.WEB_URL ?? 'http://localhost:3000';
 
+// Allow all origins derived from WEB_URL plus localhost equivalent
+const allowedOrigins = Array.from(new Set([
+  WEB_URL,
+  WEB_URL.replace(/^http:\/\/[^:]+/, 'http://localhost'),
+  WEB_URL.replace(/^http:\/\/localhost/, 'http://192.168.1.4'),
+  'http://localhost:3000',
+]));
+
 const httpServer = createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -19,7 +27,7 @@ const httpServer = createServer((req, res) => {
 
 const io = new Server(httpServer, {
   cors: {
-    origin: WEB_URL,
+    origin: allowedOrigins,
     methods: ['GET', 'POST'],
   },
   connectionStateRecovery: { maxDisconnectionDuration: 2 * 60 * 1000 },
@@ -43,6 +51,10 @@ setInterval(() => {
   }
 }, 10 * 60 * 1000);
 
-httpServer.listen(PORT, () => {
+const server = httpServer.listen(PORT, () => {
   console.log(`Imposter Word server running on port ${PORT}`);
 });
+
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.on(sig, () => server.close(() => process.exit(0)));
+}

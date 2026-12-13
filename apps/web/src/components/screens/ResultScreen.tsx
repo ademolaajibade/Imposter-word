@@ -2,15 +2,15 @@
 
 import { useEffect } from 'react';
 import { useGame } from '@/context/GameContext';
-import { Countdown } from '@/components/Countdown';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
 import { playEliminated } from '@/lib/sounds';
 
 export function ResultScreen() {
-  const { view } = useGame();
+  const { view, advanceResult } = useGame();
   if (!view || !view.lastResult) return null;
 
   const { tally, votes, eliminatedId, wasImposter } = view.lastResult;
+  const isHost = view.you.id === view.hostId;
   const eliminated = eliminatedId ? view.players.find((p) => p.id === eliminatedId) : null;
 
   // Sort players by votes descending
@@ -26,11 +26,8 @@ export function ResultScreen() {
   return (
     <ScreenWrapper className="flex flex-col min-h-dvh bg-zinc-950 text-white px-5 py-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-6">
         <h2 className="text-xl font-bold">Vote result</h2>
-        {view.deadline && (
-          <Countdown deadline={view.deadline} serverNow={view.serverNow} />
-        )}
       </div>
 
       {/* Elimination card */}
@@ -92,6 +89,20 @@ export function ResultScreen() {
             );
           })}
         </div>
+      </div>
+
+      {/* Continue */}
+      <div className="mt-6">
+        {isHost ? (
+          <button
+            onClick={advanceResult}
+            className="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold text-lg py-4 rounded-2xl transition-colors"
+          >
+            Continue →
+          </button>
+        ) : (
+          <p className="text-center text-zinc-500 text-sm">Waiting for host to continue…</p>
+        )}
       </div>
     </ScreenWrapper>
   );

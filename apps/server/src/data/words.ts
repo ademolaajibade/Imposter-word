@@ -94,7 +94,7 @@ export const WORD_PAIRS: WordPair[] = [
   },
   {
     id: 'f19', category: 'Food',
-    a: 'Kilishi', b: 'Biltong',
+    a: 'Kilishi', b: 'Kuli Kuli',
     aliases: { a: [], b: ['dried beef'] },
   },
   {
@@ -146,7 +146,7 @@ export const WORD_PAIRS: WordPair[] = [
   },
   {
     id: 'n04', category: 'Naija life',
-    a: 'Okada', b: 'Achaba',
+    a: 'Okada', b: 'Power bike',
     aliases: { a: ['motorcycle taxi', 'bike man'], b: ['araba', 'hausa okada'] },
   },
   {
@@ -161,7 +161,7 @@ export const WORD_PAIRS: WordPair[] = [
   },
   {
     id: 'n07', category: 'Naija life',
-    a: 'NYSC', b: 'NSCDC',
+    a: 'NYSC', b: 'Soldier',
     aliases: { a: ['youth service', 'corper'], b: ['civil defence'] },
   },
   {
@@ -181,8 +181,8 @@ export const WORD_PAIRS: WordPair[] = [
   },
   {
     id: 'n11', category: 'Naija life',
-    a: 'Nollywood', b: 'Kannywood',
-    aliases: { a: ['nigerian movies', 'nollywood film'], b: ['hausa films', 'kannywood film'] },
+    a: 'Nollywood', b: 'Hollywood',
+    aliases: { a: ['nigerian movies', 'nollywood film'], b: ['american films', 'hollywood film'] },
   },
   {
     id: 'n12', category: 'Naija life',

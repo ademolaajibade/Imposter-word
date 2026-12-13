@@ -7,13 +7,14 @@ import { ScreenWrapper } from '@/components/ScreenWrapper';
 import { playClueSubmit } from '@/lib/sounds';
 
 export function CluesScreen() {
-  const { view, submitClue, error, clearError } = useGame();
+  const { view, submitClue, skipWord, error, clearError } = useGame();
   const [text, setText] = useState('');
   const [submitted, setSubmitted] = useState(false);
   if (!view) return null;
 
   const isMyTurn = view.currentTurnId === view.you.id;
   const isAlive = view.you.alive;
+  const isHost = view.you.id === view.hostId;
   const currentPlayer = view.players.find((p) => p.id === view.currentTurnId);
 
   // Group clues by round
@@ -57,9 +58,24 @@ export function CluesScreen() {
         </div>
       )}
 
+      {/* Host skip button */}
+      {isHost && (
+        <button
+          onClick={() => { if (confirm('Skip this word and pick a new one?')) skipWord(); }}
+          className="w-full mb-3 py-2 rounded-xl border border-zinc-700 text-zinc-400 text-sm hover:border-red-500 hover:text-red-400 transition-colors"
+        >
+          ⏭ Skip word (host only)
+        </button>
+      )}
+
       {/* Clue input (current player only) */}
       {isMyTurn && isAlive && !submitted && (
         <form onSubmit={handleSubmit} className="mb-4">
+          {view.you.clueHint && (
+            <p className="text-amber-500/80 text-xs mb-2 bg-amber-500/10 px-3 py-2 rounded-lg">
+              💡 {view.you.clueHint}
+            </p>
+          )}
           <div className="flex gap-2">
             <input
               autoFocus

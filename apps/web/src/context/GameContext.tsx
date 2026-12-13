@@ -8,7 +8,8 @@ import type { PlayerView, RoomSettings } from '@imposter-word/shared';
 import {
   S_SESSION, S_STATE, S_ERROR,
   C_ROOM_CREATE, C_ROOM_JOIN, C_ROOM_LEAVE,
-  C_HOST_KICK, C_HOST_SETTINGS, C_HOST_START, C_HOST_END, C_HOST_PLAY_AGAIN,
+  C_HOST_KICK, C_HOST_SETTINGS, C_HOST_START, C_HOST_END, C_HOST_NEXT, C_HOST_PLAY_AGAIN,
+  C_HOST_SKIP_WORD,
   C_PLAYER_READY, C_CLUE_SUBMIT, C_VOTE_SELECT, C_VOTE_CONFIRM, C_GUESS_SUBMIT,
 } from '@imposter-word/shared';
 import { getSession, saveSession, clearSession } from '@/lib/session';
@@ -25,7 +26,9 @@ interface GameContextValue {
   updateSettings: (settings: RoomSettings) => void;
   startGame: () => void;
   endGame: () => void;
+  advanceResult: () => void;
   playAgain: () => void;
+  skipWord: () => void;
   markReady: () => void;
   submitClue: (text: string) => void;
   selectVote: (targetId: string) => void;
@@ -64,6 +67,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
     s.on(S_ERROR, (e: { code: string; message: string }) => {
       if (e.code === 'OTHER_TAB') setView(null);
+      if (e.code === 'ROOM_CLOSED') {
+        setView((prev) => { if (prev?.code) clearSession(prev.code); return null; });
+      }
       setError(e.message);
     });
 
@@ -97,7 +103,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
     updateSettings: (settings) => emitAuth(C_HOST_SETTINGS, settings),
     startGame: () => emitAuth(C_HOST_START),
     endGame: () => emitAuth(C_HOST_END),
+    advanceResult: () => emitAuth(C_HOST_NEXT),
     playAgain: () => emitAuth(C_HOST_PLAY_AGAIN),
+    skipWord: () => emitAuth(C_HOST_SKIP_WORD),
     markReady: () => emitAuth(C_PLAYER_READY),
     submitClue: (text) => emitAuth(C_CLUE_SUBMIT, { text }),
     selectVote: (targetId) => emitAuth(C_VOTE_SELECT, { targetId }),

@@ -3,7 +3,8 @@ import { z } from 'zod';
 import {
   S_SESSION, S_ERROR,
   C_ROOM_CREATE, C_ROOM_JOIN, C_ROOM_LEAVE,
-  C_HOST_KICK, C_HOST_SETTINGS, C_HOST_START, C_HOST_END, C_HOST_PLAY_AGAIN,
+  C_HOST_KICK, C_HOST_SETTINGS, C_HOST_START, C_HOST_END, C_HOST_NEXT, C_HOST_PLAY_AGAIN,
+  C_HOST_SKIP_WORD,
   C_PLAYER_READY, C_CLUE_SUBMIT, C_VOTE_SELECT, C_VOTE_CONFIRM, C_GUESS_SUBMIT,
   RoomCodeSchema, NameSchema, HostSettingsSchema,
   MIN_PLAYERS, MAX_PLAYERS,
@@ -18,7 +19,7 @@ import { broadcastRoom } from './broadcast.js';
 import {
   startGame, playerReady, submitClue,
   selectVote, confirmVote, submitGuess,
-  hostEnd, hostPlayAgain,
+  hostEnd, hostNext, hostPlayAgain, hostSkipWord,
   handlePlayerLeave, handlePlayerDisconnect, handlePlayerReconnect,
 } from './phases.js';
 import { validateClue } from './engine/clues.js';
@@ -226,6 +227,15 @@ export function setupHandlers(io: Server, socket: Socket): void {
     startGame(io, a.room.code);
   });
 
+  // ── host:next ────────────────────────────────────────────────────────────
+  socket.on(C_HOST_NEXT, (data: unknown) => {
+    if (!rateGuard()) return;
+    const a = auth(data);
+    if (!a) return;
+    if (a.room.hostId !== a.playerId) return err(socket, 'NOT_HOST', 'Only the host can advance');
+    hostNext(io, a.room.code);
+  });
+
   // ── host:end ─────────────────────────────────────────────────────────────
   socket.on(C_HOST_END, (data: unknown) => {
     if (!rateGuard()) return;
@@ -242,6 +252,16 @@ export function setupHandlers(io: Server, socket: Socket): void {
     if (!a) return;
     if (a.room.hostId !== a.playerId) return err(socket, 'NOT_HOST', 'Only the host can restart');
     hostPlayAgain(io, a.room.code);
+  });
+
+  // ── host:skipWord ────────────────────────────────────────────────────────
+  socket.on(C_HOST_SKIP_WORD, (data: unknown) => {
+    if (!rateGuard()) return;
+    const a = auth(data);
+    if (!a) return;
+    if (a.room.hostId !== a.playerId) return err(socket, 'NOT_HOST', 'Only the host can skip the word');
+    if (a.room.phase !== 'CLUES' && a.room.phase !== 'REVEAL') return err(socket, 'WRONG_PHASE', 'Can only skip during reveal or clues');
+    hostSkipWord(io, a.room.code);
   });
 
   // ── player:ready ─────────────────────────────────────────────────────────

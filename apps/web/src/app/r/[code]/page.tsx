@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { useGame } from '@/context/GameContext';
 import { getSession } from '@/lib/session';
 import { JoinScreen } from '@/components/screens/JoinScreen';
@@ -17,24 +17,32 @@ import { SoundToggle } from '@/components/SoundToggle';
 
 export default function GamePage({ params }: { params: { code: string } }) {
   const { code } = params;
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const { view, joinRoom, error } = useGame();
+  const { view, connected, joinRoom, error } = useGame();
   const [joinState, setJoinState] = useState<'pending' | 'joining' | 'joined'>('pending');
+  const wasJoined = useRef(false);
 
   useEffect(() => {
     if (joinState !== 'pending') return;
+    if (!connected) return; // wait for socket — avoids dropped emit on page reload
     const session = getSession(code);
     if (session) {
       joinRoom(code, { token: session.token });
       setJoinState('joining');
     }
     // No session → show join screen
-  }, [code, joinState, joinRoom]);
+  }, [code, joinState, joinRoom, connected]);
 
   // Once we have a view for this room, we're in
   useEffect(() => {
-    if (view?.code === code) setJoinState('joined');
+    if (view?.code === code) { setJoinState('joined'); wasJoined.current = true; }
   }, [view, code]);
+
+  // Navigate home when player leaves or room is closed by host
+  useEffect(() => {
+    if (wasJoined.current && !view) router.push('/');
+  }, [view, router]);
 
   // If the token was rejected, fall back to fresh join screen
   const tokenRejected = joinState === 'joining' && error && !view;

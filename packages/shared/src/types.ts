@@ -43,6 +43,7 @@ export interface YouView {
   alive: boolean;
   mySelection: string | null;
   canGuess: boolean;
+  clueHint: string | null;
 }
 
 export interface PlayerView {
